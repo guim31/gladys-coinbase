@@ -1,177 +1,686 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Coinbase",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Your Coinbase wallets, their value and the crypto exchange rates in Gladys (view-only key).",
+    "fr": "Vos portefeuilles Coinbase, leur valeur et les cours des cryptos dans Gladys (clé en lecture seule).",
+    "de": "Deine Coinbase-Wallets, ihr Wert und die Krypto-Kurse in Gladys (Schlüssel nur zum Lesen).",
+    "es": "Sus carteras de Coinbase, su valor y las cotizaciones cripto en Gladys (clave de solo lectura)."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-coinbase:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-coinbase/main/cover.png",
+  "categories": ["services"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "View-only API key",
+        "fr": "Clé d'API en lecture seule",
+        "de": "API-Schlüssel nur zum Lesen",
+        "es": "Clave de API de solo lectura"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Optional: without a key, only the exchange rates are read. In the CDP portal, create a Secret API key (ECDSA) with the View permission only, never Trade nor Transfer: a key that can trade or transfer is refused.",
+        "fr": "Facultative : sans clé, seuls les taux de change sont lus. Dans le portail CDP, créez une clé « Secret API key » (ECDSA) avec la seule permission View, jamais Trade ni Transfer : une clé qui peut trader ou transférer est refusée.",
+        "de": "Optional: ohne Schlüssel werden nur die Wechselkurse gelesen. Erstelle im CDP-Portal einen „Secret API key“ (ECDSA) nur mit der Berechtigung View, nie Trade oder Transfer: ein Schlüssel, der handeln oder übertragen kann, wird abgelehnt.",
+        "es": "Opcional: sin clave, solo se leen los tipos de cambio. En el portal CDP, cree una «Secret API key» (ECDSA) solo con el permiso View, nunca Trade ni Transfer: una clave que puede operar o transferir se rechaza."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://portal.cdp.coinbase.com/projects/api-keys",
+          "label": {
+            "en": "Coinbase API keys",
+            "fr": "Clés d'API Coinbase",
+            "de": "Coinbase-API-Schlüssel",
+            "es": "Claves de API de Coinbase"
+          }
+        },
+        {
+          "url": "https://github.com/guim31/gladys-coinbase/blob/main/docs/en.md",
+          "label": {
+            "en": "Setup guide",
+            "fr": "Guide d'installation",
+            "de": "Installationsanleitung",
+            "es": "Guía de instalación"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "api_key_name",
+      "type": "string",
+      "label": {
+        "en": "API key name",
+        "fr": "Nom de la clé d'API",
+        "de": "Name des API-Schlüssels",
+        "es": "Nombre de la clave de API"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
       "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+        "en": "The key name organizations/…/apiKeys/… of an ECDSA key (recommended), or the ID of an Ed25519 key.",
+        "fr": "Le nom organizations/…/apiKeys/… d'une clé ECDSA (recommandée), ou l'identifiant d'une clé Ed25519.",
+        "de": "Der Name organizations/…/apiKeys/… eines ECDSA-Schlüssels (empfohlen) oder die ID eines Ed25519-Schlüssels.",
+        "es": "El nombre organizations/…/apiKeys/… de una clave ECDSA (recomendada), o el ID de una clave Ed25519."
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "placeholder": {
+        "en": "organizations/…/apiKeys/…",
+        "fr": "organizations/…/apiKeys/…",
+        "de": "organizations/…/apiKeys/…",
+        "es": "organizations/…/apiKeys/…"
+      },
       "required": false,
-      "default": "celsius",
+      "default": ""
+    },
+    {
+      "key": "api_private_key",
+      "type": "secret",
+      "label": {
+        "en": "API private key",
+        "fr": "Clé privée de l'API",
+        "de": "Privater API-Schlüssel",
+        "es": "Clave privada de la API"
+      },
+      "description": {
+        "en": "The secret shown once at creation (the whole EC PEM block of an ECDSA key, or Ed25519 in base64). The downloaded JSON file can be pasted too.",
+        "fr": "Le secret affiché une seule fois à la création (tout le bloc PEM EC d'une clé ECDSA, ou Ed25519 en base64). Le fichier JSON téléchargé peut aussi être collé.",
+        "de": "Das Geheimnis, das bei der Erstellung einmal angezeigt wird (der ganze EC-PEM-Block eines ECDSA-Schlüssels oder Ed25519 in Base64). Auch die JSON-Datei geht.",
+        "es": "El secreto mostrado una sola vez al crearla (todo el bloque PEM EC de una clave ECDSA, o Ed25519 en base64). También puede pegar el archivo JSON descargado."
+      },
+      "required": false
+    },
+    {
+      "key": "valuation_currency",
+      "type": "select",
+      "label": {
+        "en": "Valuation currency",
+        "fr": "Devise de valorisation",
+        "de": "Bewertungswährung",
+        "es": "Divisa de valoración"
+      },
+      "description": {
+        "en": "The wallets and the total are valued in this currency, at the Coinbase rate.",
+        "fr": "Les portefeuilles et le total sont valorisés dans cette devise, au cours de Coinbase.",
+        "de": "Wallets und Gesamtwert werden in dieser Währung zum Coinbase-Kurs bewertet.",
+        "es": "Las carteras y el total se valoran en esta divisa, a la cotización de Coinbase."
+      },
+      "required": false,
+      "default": "EUR",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "EUR",
+          "label": {
+            "en": "Euro (EUR)",
+            "fr": "Euro (EUR)",
+            "de": "Euro (EUR)",
+            "es": "Euro (EUR)"
+          }
+        },
+        {
+          "value": "USD",
+          "label": {
+            "en": "US dollar (USD)",
+            "fr": "Dollar américain (USD)",
+            "de": "US-Dollar (USD)",
+            "es": "Dólar estadounidense (USD)"
+          }
+        },
+        {
+          "value": "GBP",
+          "label": {
+            "en": "Pound sterling (GBP)",
+            "fr": "Livre sterling (GBP)",
+            "de": "Britisches Pfund (GBP)",
+            "es": "Libra esterlina (GBP)"
+          }
+        },
+        {
+          "value": "CHF",
+          "label": {
+            "en": "Swiss franc (CHF)",
+            "fr": "Franc suisse (CHF)",
+            "de": "Schweizer Franken (CHF)",
+            "es": "Franco suizo (CHF)"
+          }
+        },
+        {
+          "value": "CAD",
+          "label": {
+            "en": "Canadian dollar (CAD)",
+            "fr": "Dollar canadien (CAD)",
+            "de": "Kanadischer Dollar (CAD)",
+            "es": "Dólar canadiense (CAD)"
+          }
+        },
+        {
+          "value": "AUD",
+          "label": {
+            "en": "Australian dollar (AUD)",
+            "fr": "Dollar australien (AUD)",
+            "de": "Australischer Dollar (AUD)",
+            "es": "Dólar australiano (AUD)"
+          }
+        },
+        {
+          "value": "JPY",
+          "label": {
+            "en": "Japanese yen (JPY)",
+            "fr": "Yen japonais (JPY)",
+            "de": "Japanischer Yen (JPY)",
+            "es": "Yen japonés (JPY)"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "rates",
+      "type": "string",
+      "label": {
+        "en": "Followed rates",
+        "fr": "Cours suivis",
+        "de": "Verfolgte Kurse",
+        "es": "Cotizaciones seguidas"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Separated by commas, 20 at most: BTC (in the valuation currency), ETH-USD, BTC-ETH. One device each.",
+        "fr": "Séparés par des virgules, 20 au plus : BTC (dans la devise de valorisation), ETH-USD, BTC-ETH. Un appareil chacun.",
+        "de": "Durch Kommas getrennt, höchstens 20: BTC (in der Bewertungswährung), ETH-USD, BTC-ETH. Je ein Gerät.",
+        "es": "Separadas por comas, 20 como máximo: BTC (en la divisa de valoración), ETH-USD, BTC-ETH. Un dispositivo cada una."
+      },
+      "placeholder": {
+        "en": "e.g. BTC, ETH, SOL",
+        "fr": "ex. BTC, ETH, SOL",
+        "de": "z. B. BTC, ETH, SOL",
+        "es": "p. ej. BTC, ETH, SOL"
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "BTC, ETH"
+    },
+    {
+      "key": "refresh_interval",
+      "type": "select",
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Fréquence de mise à jour",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de actualización"
+      },
+      "description": {
+        "en": "A few requests per reading, far below the Coinbase limits.",
+        "fr": "Quelques requêtes par lecture, bien en dessous des limites de Coinbase.",
+        "de": "Einige Anfragen pro Abfrage, weit unter den Grenzen von Coinbase.",
+        "es": "Unas pocas solicitudes por lectura, muy por debajo de los límites de Coinbase."
+      },
+      "required": false,
+      "default": "5",
+      "options": [
+        {
+          "value": "1",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        },
+        {
+          "value": "5",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
+        },
+        {
+          "value": "10",
+          "label": {
+            "en": "10 minutes",
+            "fr": "10 minutes",
+            "de": "10 Minuten",
+            "es": "10 minutos"
+          }
+        },
+        {
+          "value": "15",
+          "label": {
+            "en": "15 minutes",
+            "fr": "15 minutes",
+            "de": "15 Minuten",
+            "es": "15 minutos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 minutes",
+            "fr": "30 minutes",
+            "de": "30 Minuten",
+            "es": "30 minutos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "60 minutes",
+            "fr": "60 minutes",
+            "de": "60 Minuten",
+            "es": "60 minutos"
+          }
+        }
+      ]
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the texts",
+        "fr": "Langue des textes",
+        "de": "Sprache der Texte",
+        "es": "Idioma de los textos"
+      },
+      "description": {
+        "en": "Names of the features (at their creation) and texts sent to the scenes.",
+        "fr": "Noms des fonctionnalités (à leur création) et textes envoyés aux scènes.",
+        "de": "Namen der Funktionen (bei ihrer Erstellung) und Texte für die Szenen.",
+        "es": "Nombres de las funciones (al crearlas) y textos enviados a las escenas."
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "check_now",
+      "label": {
+        "en": "Test the key and read the account",
+        "fr": "Tester la clé et lire le compte",
+        "de": "Schlüssel testen und Konto lesen",
+        "es": "Probar la clave y leer la cuenta"
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "balance_changed",
+      "label": {
+        "en": "Coinbase: balance changed",
+        "fr": "Coinbase : solde modifié",
+        "de": "Coinbase: Guthaben geändert",
+        "es": "Coinbase: saldo modificado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The balance of a wallet went up (deposit, purchase, reward) or down (sale, withdrawal). Needs an API key.",
+        "fr": "Le solde d'un portefeuille a augmenté (dépôt, achat, récompense) ou baissé (vente, retrait). Demande une clé d'API.",
+        "de": "Das Guthaben einer Wallet ist gestiegen (Einzahlung, Kauf, Belohnung) oder gesunken (Verkauf, Auszahlung). Braucht einen API-Schlüssel.",
+        "es": "El saldo de una cartera ha subido (depósito, compra, recompensa) o bajado (venta, retiro). Requiere una clave de API."
       },
       "fields": [
         {
-          "key": "device",
+          "key": "direction",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Direction",
+            "fr": "Sens",
+            "de": "Richtung",
+            "es": "Sentido"
+          },
+          "options": [
+            {
+              "value": "increase",
+              "label": {
+                "en": "Goes up",
+                "fr": "Augmente",
+                "de": "Steigt",
+                "es": "Sube"
+              }
+            },
+            {
+              "value": "decrease",
+              "label": {
+                "en": "Goes down",
+                "fr": "Baisse",
+                "de": "Sinkt",
+                "es": "Baja"
+              }
+            }
+          ]
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "key": "currency",
+          "type": "string",
+          "label": {
+            "en": "Currency (BTC, EUR…)",
+            "fr": "Devise (BTC, EUR…)",
+            "de": "Währung (BTC, EUR…)",
+            "es": "Divisa (BTC, EUR…)"
+          },
+          "description": {
+            "en": "In capitals, as BTC. Empty: every wallet.",
+            "fr": "En majuscules, comme BTC. Vide : tous les portefeuilles.",
+            "de": "In Großbuchstaben, wie BTC. Leer: alle Wallets.",
+            "es": "En mayúsculas, como BTC. Vacío: todas las carteras."
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "currency",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Currency (BTC, EUR…)",
+            "fr": "Devise (BTC, EUR…)",
+            "de": "Währung (BTC, EUR…)",
+            "es": "Divisa (BTC, EUR…)"
+          }
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Wallet name",
+            "fr": "Nom du portefeuille",
+            "de": "Name der Wallet",
+            "es": "Nombre de la cartera"
+          }
+        },
+        {
+          "key": "change",
+          "type": "number",
+          "label": {
+            "en": "Change, in the currency",
+            "fr": "Variation, dans la devise",
+            "de": "Änderung, in der Währung",
+            "es": "Variación, en la divisa"
+          }
+        },
+        {
+          "key": "balance",
+          "type": "number",
+          "label": {
+            "en": "New balance",
+            "fr": "Nouveau solde",
+            "de": "Neues Guthaben",
+            "es": "Nuevo saldo"
+          }
+        },
+        {
+          "key": "change_value",
+          "type": "number",
+          "label": {
+            "en": "Change, valued",
+            "fr": "Variation, valorisée",
+            "de": "Änderung, bewertet",
+            "es": "Variación, valorada"
+          }
+        },
+        {
+          "key": "value",
+          "type": "number",
+          "label": {
+            "en": "New value",
+            "fr": "Nouvelle valeur",
+            "de": "Neuer Wert",
+            "es": "Nuevo valor"
+          }
+        },
+        {
+          "key": "valuation_currency",
+          "type": "string",
+          "label": {
+            "en": "Valuation currency",
+            "fr": "Devise de valorisation",
+            "de": "Bewertungswährung",
+            "es": "Divisa de valoración"
+          }
+        },
+        {
+          "key": "direction",
+          "type": "string",
+          "label": {
+            "en": "Direction (increase, decrease)",
+            "fr": "Sens (increase, decrease)",
+            "de": "Richtung (increase, decrease)",
+            "es": "Sentido (increase, decrease)"
+          }
+        },
+        {
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Sentence to send or read",
+            "fr": "Phrase à envoyer ou lire",
+            "de": "Satz zum Senden oder Vorlesen",
+            "es": "Frase para enviar o leer"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "read_portfolio",
+      "label": {
+        "en": "Coinbase: read the account",
+        "fr": "Coinbase : lire le compte",
+        "de": "Coinbase: Konto lesen",
+        "es": "Coinbase: leer la cuenta"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "The total value and each wallet, as a sentence to send by message or read aloud. Needs an API key.",
+        "fr": "La valeur totale et chaque portefeuille, en une phrase à envoyer par message ou à lire à voix haute. Demande une clé d'API.",
+        "de": "Gesamtwert und jede Wallet als Satz zum Senden oder Vorlesen. Braucht einen API-Schlüssel.",
+        "es": "El valor total y cada cartera, en una frase para enviar por mensaje o leer en voz alta. Requiere una clave de API."
+      },
+      "timeout_seconds": 60,
+      "outputs": [
+        {
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Sentence to send or read",
+            "fr": "Phrase à envoyer ou lire",
+            "de": "Satz zum Senden oder Vorlesen",
+            "es": "Frase para enviar o leer"
+          }
+        },
+        {
+          "key": "total",
+          "type": "number",
+          "label": {
+            "en": "Total value",
+            "fr": "Valeur totale",
+            "de": "Gesamtwert",
+            "es": "Valor total"
+          }
+        },
+        {
+          "key": "currency",
+          "type": "string",
+          "label": {
+            "en": "Valuation currency",
+            "fr": "Devise de valorisation",
+            "de": "Bewertungswährung",
+            "es": "Divisa de valoración"
+          }
+        }
+      ]
+    },
+    {
+      "key": "read_rate",
+      "label": {
+        "en": "Coinbase: read a rate",
+        "fr": "Coinbase : lire un cours",
+        "de": "Coinbase: Kurs lesen",
+        "es": "Coinbase: leer una cotización"
+      },
+      "description": {
+        "en": "The Coinbase rate of any currency, followed or not, as a number and a sentence.",
+        "fr": "Le cours Coinbase de n'importe quelle devise, suivie ou non, en nombre et en phrase.",
+        "de": "Der Coinbase-Kurs einer beliebigen Währung, verfolgt oder nicht, als Zahl und als Satz.",
+        "es": "La cotización de Coinbase de cualquier divisa, seguida o no, como número y como frase."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "key": "pair",
+          "type": "string",
+          "required": true,
+          "label": {
+            "en": "Rate (BTC, ETH-USD…)",
+            "fr": "Cours (BTC, ETH-USD…)",
+            "de": "Kurs (BTC, ETH-USD…)",
+            "es": "Cotización (BTC, ETH-USD…)"
+          },
+          "description": {
+            "en": "A currency alone is read in the valuation currency.",
+            "fr": "Une devise seule est lue dans la devise de valorisation.",
+            "de": "Eine Währung allein wird in der Bewertungswährung gelesen.",
+            "es": "Una divisa sola se lee en la divisa de valoración."
+          }
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "text",
+          "type": "string",
+          "label": {
+            "en": "Sentence to send or read",
+            "fr": "Phrase à envoyer ou lire",
+            "de": "Satz zum Senden oder Vorlesen",
+            "es": "Frase para enviar o leer"
+          }
+        },
+        {
+          "key": "rate",
+          "type": "number",
+          "label": {
+            "en": "Rate",
+            "fr": "Cours",
+            "de": "Kurs",
+            "es": "Cotización"
+          }
+        },
+        {
+          "key": "currency",
+          "type": "string",
+          "label": {
+            "en": "Quote currency",
+            "fr": "Devise de cotation",
+            "de": "Kurswährung",
+            "es": "Divisa de cotización"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "portfolio",
+      "label": {
+        "en": "Coinbase",
+        "fr": "Coinbase",
+        "de": "Coinbase",
+        "es": "Coinbase"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Total value, wallets with their value, and the followed rates.",
+        "fr": "Valeur totale, portefeuilles avec leur valeur, et cours suivis.",
+        "de": "Gesamtwert, Wallets mit ihrem Wert und die verfolgten Kurse.",
+        "es": "Valor total, carteras con su valor y cotizaciones seguidas."
+      },
+      "icon": "dollar-sign",
+      "settings": [
+        {
+          "key": "blocks",
+          "type": "multi_select",
+          "label": {
+            "en": "Blocks shown",
+            "fr": "Blocs affichés",
+            "de": "Angezeigte Blöcke",
+            "es": "Bloques mostrados"
+          },
+          "description": {
+            "en": "Hide the amounts on a shared screen by keeping the rates only.",
+            "fr": "Masquez les montants sur un écran partagé en ne gardant que les cours.",
+            "de": "Blende die Beträge auf einem geteilten Bildschirm aus, indem du nur die Kurse behältst.",
+            "es": "Oculte los importes en una pantalla compartida dejando solo las cotizaciones."
+          },
+          "required": false,
+          "default": ["total", "wallets", "rates"],
+          "options": [
+            {
+              "value": "total",
+              "label": {
+                "en": "Total value",
+                "fr": "Valeur totale",
+                "de": "Gesamtwert",
+                "es": "Valor total"
+              }
+            },
+            {
+              "value": "wallets",
+              "label": {
+                "en": "Wallets",
+                "fr": "Portefeuilles",
+                "de": "Wallets",
+                "es": "Carteras"
+              }
+            },
+            {
+              "value": "rates",
+              "label": {
+                "en": "Followed rates",
+                "fr": "Cours suivis",
+                "de": "Verfolgte Kurse",
+                "es": "Cotizaciones seguidas"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,73 @@
+{
+  "accounts": [
+    {
+      "uuid": "5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d",
+      "name": "EUR Wallet",
+      "currency": "EUR",
+      "available_balance": {
+        "value": "250.37",
+        "currency": "EUR"
+      },
+      "default": false,
+      "active": true,
+      "created_at": "2021-05-31T09:59:59.000Z",
+      "updated_at": "2026-11-30T18:02:11.000Z",
+      "deleted_at": null,
+      "type": "ACCOUNT_TYPE_FIAT",
+      "ready": true,
+      "hold": {
+        "value": "0",
+        "currency": "EUR"
+      },
+      "retail_portfolio_id": "b87a2d3f-8a1e-49b3-a4ea-402d8c389aca",
+      "platform": "ACCOUNT_PLATFORM_CONSUMER"
+    },
+    {
+      "uuid": "9e8d7c6b-5a4f-4e3d-a2c1-b0a9f8e7d6c5",
+      "name": "USDC Wallet",
+      "currency": "USDC",
+      "available_balance": {
+        "value": "12.5",
+        "currency": "USDC"
+      },
+      "default": false,
+      "active": true,
+      "created_at": "2021-05-31T09:59:59.000Z",
+      "updated_at": "2026-11-30T18:02:11.000Z",
+      "deleted_at": null,
+      "type": "ACCOUNT_TYPE_CRYPTO",
+      "ready": true,
+      "hold": {
+        "value": "0",
+        "currency": "USDC"
+      },
+      "retail_portfolio_id": "b87a2d3f-8a1e-49b3-a4ea-402d8c389aca",
+      "platform": "ACCOUNT_PLATFORM_CONSUMER"
+    },
+    {
+      "uuid": "0f1e2d3c-4b5a-4968-8778-695a4b3c2d1e",
+      "name": "ZZZ Wallet",
+      "currency": "ZZZ",
+      "available_balance": {
+        "value": "3",
+        "currency": "ZZZ"
+      },
+      "default": false,
+      "active": true,
+      "created_at": "2021-05-31T09:59:59.000Z",
+      "updated_at": "2026-11-30T18:02:11.000Z",
+      "deleted_at": null,
+      "type": "ACCOUNT_TYPE_CRYPTO",
+      "ready": true,
+      "hold": {
+        "value": "0",
+        "currency": "ZZZ"
+      },
+      "retail_portfolio_id": "b87a2d3f-8a1e-49b3-a4ea-402d8c389aca",
+      "platform": "ACCOUNT_PLATFORM_CONSUMER"
+    }
+  ],
+  "has_next": false,
+  "cursor": "",
+  "size": 3
+}

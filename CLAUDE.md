@@ -31,18 +31,45 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+index.js                          SDK wiring only (src/app.js), shutdown
+src/app.js                        registers every handler on the SDK (or its fake Gladys)
+src/monitor.js                    cycles on the container's own timer, devices, states, trigger, status
+src/coinbase.js                   Coinbase client: public rates, key permissions, accounts (GET only)
+src/cdp-key.js                    CDP key parsing (Ed25519 / ECDSA, pasted PEM, JSON file) and JWT
+src/device.js                     wallet, total and rate devices
+src/actions.js                    check_now, read_portfolio, read_rate (ActionFailure in red)
+src/widgets.js                    the `portfolio` widget
+src/texts.js                      feature names, sentences, statuses, number formats (4 languages)
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
-.github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
+src/store.js                      /data/coinbase.json: key hash + last balances
+gladys-assistant-integration.json manifest
+docs/{en,fr,de,es}.md             user documentation, same sections
+test/helpers/world.js             fake Gladys + fake Coinbase verifying each JWT + manual clock
 ```
+
+## Coinbase
+
+- Rates: `GET https://api.coinbase.com/v2/exchange-rates?currency=EUR`, public, `rates[X]` = units of X
+  for one EUR (strings). A rate BASE-QUOTE is `1 / rates_of_QUOTE[BASE]`. Unknown base currency: HTTP 400
+  `{"message":"base currency not recognized"}`.
+- Account (CDP Secret API key, Advanced Trade): `GET /api/v3/brokerage/key_permissions` (`can_view`,
+  `can_trade`, `can_transfer`) and `GET /api/v3/brokerage/accounts?limit=250&cursor=…` (`has_next`,
+  `cursor`; `available_balance.value` and `hold.value` strings). The key only sees the portfolio it was
+  created for.
+- JWT per request (`coinbase-advanced-py/coinbase/jwt_generator.py`): header `{alg, kid: name, nonce, typ}`,
+  payload `{sub: name, iss: "cdp", nbf, exp: nbf + 120, uri: "GET api.coinbase.com<path without query>"}`.
+  ES256 signatures in raw r‖s (`dsaEncoding: 'ieee-p1363'`), not DER. A 401 answers plain text
+  `Unauthorized`.
+- A browser password field drops the line breaks of a pasted PEM block: `cdp-key.js` rebuilds it (also
+  from literal `\n`). The downloaded JSON file (`name`/`id` + `privateKey`) can be pasted as private key.
+- Signature: the Coinbase App docs say ES256 only (« Do NOT select Ed25519 »), while coinbase-advanced-py
+  signs with EdDSA too: both are accepted, the docs recommend ECDSA. Unverified on a real account.
+- Security choice: `key_permissions` is read at every cycle; a key with `can_trade` or `can_transfer` is never used (the account is not read), the
+  doc never explains how to give more rights. `/data` holds a hash of the key name, never the name.
+- The balance trigger compares with the balances kept in `/data` for the same key hash; another key is a
+  new starting point without events. A wallet absent from a reading is ignored, not taken as emptied.
+- Not tested against a real account (no account in the session): only the public rates are real; the
+  account answers follow the API reference.
 
 ## Rules
 

@@ -1,169 +1,145 @@
 // -----------------------------------------------------------------------------
-// Dashboard widgets (SDK v0.14+, Gladys 5.1+).
+// Dashboard widget (manifest `widgets`, Gladys 5.1+): `portfolio`.
 //
-// A widget puts the integration's own data on the Gladys dashboard without a
-// dedicated core widget. The manifest `widgets` field declares its identity
-// (key, label, icon, optional per-instance `settings`); at runtime the
-// integration returns a DECLARATIVE content — `text`, `value`, `gauge`,
-// `status`, `chart`, `card-list`, `image`, `button` — that the core renders
-// with its own theme, dark mode and translations. No HTML, no CSS.
-//
-// Each entry of WIDGETS is keyed by the widget `key` and exposes:
-//   - get(gladys, { settings, language, units, config }): the content,
-//     registered by index.js with `gladys.onWidgetGet(key, ...)`;
-//   - action(gladys, { actionKey, params, settings, config }) (optional): a
-//     tapped `button` carrying an `action`, registered with
-//     `gladys.onWidgetAction`.
-//
-// Check your contents in the tests with `validateWidgetContent` (exported by
-// the SDK, see test/widgets.test.js), or run with DEBUG=gladys-integration-sdk
-// to have the SDK log every violation of the vocabulary and the budget.
+// Three blocks, each one can be hidden in the widget settings (`blocks`):
+//   - total    a value tile: the account in the valuation currency;
+//   - wallets  a card-list (8 rows at most, the core's cap), largest first:
+//              the wallet as title, its balance as subtitle, its value as
+//              badge; tapping a row shows available, on hold and the rate;
+//   - rates    a status block (10 rows at most): the followed rates.
+// A caption cites the source and the time of the reading, or says what is
+// missing (no key, Coinbase silent). Budget: 1 tile, 1 card-list, 1 status,
+// 2 texts at most.
 // -----------------------------------------------------------------------------
 
-import {
-  createLogger,
-  DEVICE_FEATURE_CATEGORIES,
-  DEVICE_TRANSPORTS,
-  WIDGET_COLORS,
-} from '@gladysassistant/integration-sdk';
-import { identifyDevice } from './devices/index.js';
-import { weatherStation } from './devices/weatherStation.js';
-import { plug } from './devices/plug.js';
-import { light } from './devices/light.js';
+import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
+import { walletIds } from './device.js';
+import { WIDGET_KEY, roundRate } from './monitor.js';
+import { STATUS, formatAmount, formatDate, formatRate } from './texts.js';
 
-const logger = createLogger({ name: 'widgets' });
+export const MAX_WALLETS = 8;
+export const MAX_RATES = 10;
+export const TTL_SECONDS = 300;
+export const BLOCKS = ['total', 'wallets', 'rates'];
 
-// Widget key, as declared in the manifest `widgets` field.
-export const DEMO_STATUS_WIDGET = 'demo_status';
-
-// Keys of the `button` actions the demo_status content declares.
-const DEMO_STATUS_ACTIONS = { IDENTIFY_LIGHT: 'identify_light' };
-
-// How the plug transport reads in the status list.
-const TRANSPORT_STATUS = {
-  [DEVICE_TRANSPORTS.LOCAL]: { value: { en: 'Local', fr: 'Locale' }, color: WIDGET_COLORS.SUCCESS },
-  [DEVICE_TRANSPORTS.CLOUD]: { value: { en: 'Cloud', fr: 'Cloud' }, color: WIDGET_COLORS.INFO },
-  [DEVICE_TRANSPORTS.UNREACHABLE]: {
-    value: { en: 'Unreachable', fr: 'Injoignable' },
-    color: WIDGET_COLORS.DANGER,
+export const TEXT = {
+  total: { en: 'Total', fr: 'Total', de: 'Gesamt', es: 'Total' },
+  waiting: {
+    en: 'Waiting for Coinbase…',
+    fr: 'En attente de Coinbase…',
+    de: 'Warte auf Coinbase…',
+    es: 'Esperando a Coinbase…',
   },
+  available: { en: 'Available', fr: 'Disponible', de: 'Verfügbar', es: 'Disponible' },
+  hold: { en: 'On hold', fr: 'Bloqué', de: 'Gesperrt', es: 'Retenido' },
+  rate: { en: 'Rate', fr: 'Cours', de: 'Kurs', es: 'Cotización' },
+  noRate: { en: 'No rate', fr: 'Pas de cours', de: 'Kein Kurs', es: 'Sin cotización' },
+  shown: { en: 'shown', fr: 'affichés', de: 'angezeigt', es: 'mostrados' },
 };
 
-// A live tile references a feature by its external_id: read it from the
-// discovery payload itself, so the widget and the device never disagree.
-function featureExternalId(gladys, config, blueprint, category) {
-  const device = blueprint.buildDevice(gladys, config);
-  return device.features.find((feature) => feature.category === category).external_id;
+const t = (text, language) => text[language] ?? text.en;
+const clip = (text, max) => (text.length <= max ? text : `${text.slice(0, max - 1)}…`);
+
+/** The blocks to show, from the `blocks` setting (every block when unset). */
+export function blocksOf(settings = {}) {
+  const chosen = Array.isArray(settings?.blocks) ? settings.blocks : BLOCKS;
+  return BLOCKS.filter((block) => chosen.includes(block));
 }
 
-function plugConnectionStatus(gladys, config) {
-  const { transport, degraded } = plug.transport(gladys, config);
-  const { value, color } = TRANSPORT_STATUS[transport];
-  if (degraded) {
-    return {
-      value: { en: `${value.en} (degraded mode)`, fr: `${value.fr} (mode dégradé)` },
-      color: WIDGET_COLORS.WARNING,
-    };
+/** One row of the wallet list, and its detail panel. */
+export function walletItem(wallet, monitor, language) {
+  const { valuation } = monitor.config;
+  const colon = language === 'fr' ? ' : ' : ': ';
+  const rate = monitor.rateOf(wallet.currency, valuation);
+  const description = [
+    `${t(TEXT.available, language)}${colon}${formatAmount(wallet.available, wallet.currency, language)}`,
+    wallet.hold > 0
+      ? `${t(TEXT.hold, language)}${colon}${formatAmount(wallet.hold, wallet.currency, language)}`
+      : null,
+    wallet.currency === valuation
+      ? null
+      : `${t(TEXT.rate, language)}${colon}${rate === null ? t(TEXT.noRate, language) : `1 ${wallet.currency} = ${formatRate(roundRate(rate), valuation, language)}`}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  return {
+    // The name given in Gladys once the wallet is created, the Coinbase one before.
+    title: clip(
+      monitor.deviceName(walletIds(monitor.gladys, wallet.uuid).device) ?? wallet.name,
+      60,
+    ),
+    subtitle: clip(formatAmount(wallet.balance, wallet.currency, language), 60),
+    badge: {
+      text: clip(wallet.value === null ? '–' : formatAmount(wallet.value, valuation, language), 16),
+      color: WIDGET_COLORS.NEUTRAL,
+    },
+    description,
+  };
+}
+
+/** The caption: the source and the time, or what is missing. */
+function caption(monitor, language) {
+  const problem = monitor.problems();
+  const updated = monitor.lastSuccessAt;
+  if (updated === null) {
+    return clip(problem?.[language] ?? t(TEXT.waiting, language), 80);
   }
-  return { value, color };
+  const base = `Coinbase · ${formatDate(updated, language)}`;
+  if (monitor.failing.has('coinbase')) {
+    return clip(`${base} · ${STATUS[language].down}`, 80);
+  }
+  if (monitor.keyState !== 'none' && monitor.keyState !== 'ok' && problem) {
+    return clip(problem[language], 80);
+  }
+  return base;
 }
 
 export const WIDGETS = {
-  [DEMO_STATUS_WIDGET]: {
-    // `settings` holds the per-instance values of the declared `settings`
-    // (none here); `language` and `units` are those of the user viewing the
-    // dashboard, for the values you format yourself. Multi-language objects
-    // (`{ en, fr }`) are picked by the core, like everywhere else.
-    async get(gladys, { config }) {
-      logger.debug(`onWidgetGet <- ${DEMO_STATUS_WIDGET}`);
-      return {
-        // Reload policy: the computed parts below only change with the
-        // config, and index.js nudges the widget on every (re)connection and
-        // config update (see refreshWidgets) — the TTL is just a safety net.
-        ttl_seconds: 300,
-        components: [
-          // Device-bound tiles: LIVE, they follow the published states over
-          // the core's real-time path. No TTL, no nudge involved.
-          {
-            type: 'value',
-            label: { en: 'Temperature', fr: 'Température' },
-            icon: 'thermometer',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              weatherStation,
-              DEVICE_FEATURE_CATEGORIES.TEMPERATURE_SENSOR,
-            ),
-          },
-          {
-            type: 'value',
-            label: { en: 'Office plug', fr: 'Prise du bureau' },
-            icon: 'zap',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              plug,
-              DEVICE_FEATURE_CATEGORIES.ENERGY_SENSOR,
-            ),
-          },
-          // Computed rows: what the integration knows that no device feature
-          // carries. Served from the core cache until the TTL or a nudge.
-          {
-            type: 'status',
-            items: [
-              {
-                label: { en: 'Plug connection', fr: 'Connexion de la prise' },
-                icon: 'wifi',
-                ...plugConnectionStatus(gladys, config),
-              },
-              {
-                label: { en: 'Observed location', fr: 'Position observée' },
-                icon: 'map-pin',
-                value: `${config.latitude.toFixed(2)}, ${config.longitude.toFixed(2)}`,
-                color: WIDGET_COLORS.NEUTRAL,
-              },
-            ],
-          },
-          // `params` are declared HERE and sent back as-is: the handler never
-          // receives user input (a dashboard can hang on a public wall).
-          {
-            type: 'button',
-            label: { en: 'Identify the light', fr: 'Identifier la lampe' },
-            icon: 'eye',
-            style: 'secondary',
-            action: {
-              key: DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT,
-              params: { device: light.deviceExternalId(gladys) },
-            },
-          },
-        ],
-      };
-    },
-
-    // Resolve an optional toast (string or multi-language object, ≤ 200
-    // characters). After a successful action the core drops the cached
-    // content and every open dashboard refetches it: no nudge needed.
-    async action(gladys, { actionKey, params, config }) {
-      logger.info(`onWidgetAction <- ${DEMO_STATUS_WIDGET}.${actionKey}`);
-      if (actionKey === DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT) {
-        return identifyDevice(gladys, params.device, config);
+  [WIDGET_KEY]: {
+    async get(monitor, { language = 'en', settings } = {}) {
+      const lang = STATUS[language] ? language : 'en';
+      const blocks = blocksOf(settings);
+      const components = [];
+      const { valuation } = monitor.config;
+      const total = monitor.total();
+      if (blocks.includes('total') && total !== null) {
+        components.push({
+          type: 'value',
+          value: total,
+          unit: valuation,
+          label: t(TEXT.total, lang),
+          icon: 'dollar-sign',
+        });
       }
-      // Throwing acks the action as failed: the message reaches the user.
-      throw new Error(`Unknown widget action: ${actionKey}`);
+      const wallets = monitor.wallets();
+      let extra = '';
+      if (blocks.includes('wallets') && wallets.length > 0) {
+        components.push({
+          type: 'card-list',
+          display: 'list',
+          items: wallets.slice(0, MAX_WALLETS).map((wallet) => walletItem(wallet, monitor, lang)),
+        });
+        if (wallets.length > MAX_WALLETS) {
+          extra = ` · ${MAX_WALLETS}/${wallets.length} ${t(TEXT.shown, lang)}`;
+        }
+      }
+      const rates = monitor.rateList();
+      if (blocks.includes('rates') && rates.length > 0) {
+        components.push({
+          type: 'status',
+          items: rates.slice(0, MAX_RATES).map((pair) => ({
+            label: `${pair.base}/${pair.quote}`,
+            value: clip(formatRate(pair.rate, pair.quote, lang), 40),
+            color: WIDGET_COLORS.INFO,
+          })),
+        });
+      }
+      components.push({
+        type: 'text',
+        variant: 'caption',
+        text: clip(`${caption(monitor, lang)}${extra}`, 80),
+      });
+      return { ttl_seconds: TTL_SECONDS, components };
     },
   },
 };
-
-/**
- * Freshness nudge: ask the core to re-pull every widget NOW instead of
- * waiting for the content TTL. Call it when you KNOW a computed content
- * changed (here: the config, which drives the plug transport and the observed
- * location) — and after every (re)connection, since the nudges are
- * fire-and-forget: rate-limited core-side to 1 per 10 s per widget, dropped
- * silently while disconnected.
- */
-export function refreshWidgets(gladys) {
-  for (const key of Object.keys(WIDGETS)) {
-    gladys.requestWidgetRefresh(key);
-  }
-}
