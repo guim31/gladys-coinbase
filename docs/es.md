@@ -37,7 +37,8 @@ vender, enviar ni retirar nada. Sin clave, solo se leen las cotizaciones públic
    Coinbase, y luego **API keys** → **Secret API keys** → **Create API key**.
 2. Dele un nombre (`Gladys`), elija el portfolio que se leerá y marque solo **View**. **Nunca Trade, nunca
    Transfer**: Gladys no los necesita, y la integración rechaza una clave que los tenga.
-3. Conserve el algoritmo de firma propuesto (Ed25519) o elija ECDSA: ambos funcionan.
+3. Elija el algoritmo de firma **ECDSA**: la documentación de la aplicación Coinbase lo pide. También se acepta
+   una clave Ed25519 (el SDK oficial de Coinbase firma con ella), sin garantía.
 4. Copie el **ID de la clave** (o el nombre `organizations/…/apiKeys/…` de una clave ECDSA) y la **clave
    privada**, mostrada una sola vez. También puede descargar el archivo JSON y pegar todo su contenido como
    clave privada.
@@ -50,7 +51,7 @@ viera comprometido algún día.
 | Ajuste                     | Efecto                                                                                                     |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Nombre de la clave de API  | El ID de la clave (un UUID), u `organizations/…/apiKeys/…` para una clave ECDSA. Vacío: solo cotizaciones. |
-| Clave privada de la API    | El secreto de la clave (Ed25519 en base64, o todo el bloque PEM), o el archivo JSON descargado.            |
+| Clave privada de la API    | El secreto de la clave (todo el bloque PEM, o Ed25519 en base64), o el archivo JSON descargado.            |
 | Divisa de valoración       | EUR, USD, GBP, CHF, CAD, AUD o JPY: las carteras y el total se valoran en ella. EUR por defecto.           |
 | Cotizaciones seguidas      | Separadas por comas, 20 como máximo: `BTC` (en la divisa de valoración), `ETH-USD`, `BTC-ETH`.             |
 | Intervalo de actualización | De 1 a 60 minutos (5 por defecto).                                                                         |
@@ -83,7 +84,7 @@ carteras o las cotizaciones: deje solo las cotizaciones en una pantalla que vean
 
 **Coinbase: saldo modificado**, con dos filtros opcionales: el sentido (sube, baja) y la divisa (`BTC`).
 Variables: divisa, nombre de la cartera, variación en la divisa, nuevo saldo, variación y nuevo valor en la
-divisa de valoración, y una frase lista para usar. Los saldos se guardan en el almacenamiento de la integración:
+divisa de valoración, y una frase lista para usar. El filtro de divisa se escribe en mayúsculas (`BTC`, no `btc`). Los saldos se guardan en el almacenamiento de la integración:
 un cambio ocurrido mientras Gladys estaba detenido se indica una vez al reiniciar. La primera lectura de una
 clave es el punto de partida y no activa nada.
 
@@ -95,7 +96,7 @@ clave es el punto de partida y no activa nada.
 
 ## Ejemplos de escenas
 
-- Cuando el saldo de BTC suba, enviar un mensaje: «{{text}}».
+- Cuando el saldo de BTC suba, enviar un mensaje con la variable «Frase para enviar o leer».
 - Cada lunes a las 8:00, leer la cuenta en voz alta con la acción «leer la cuenta».
 - Cuando la cotización BTC/EUR supere 60 000, enviar un mensaje (una condición sobre el dispositivo de
   cotización).
@@ -127,7 +128,8 @@ Coinbase.
 - **«La clave de API no se puede leer»**: pegue de nuevo la clave privada, completa; pegar el archivo JSON
   también funciona.
 - **Falta una cartera**: solo se ofrecen las carteras no vacías del portfolio elegido para la clave.
-- **Un valor muestra «–»**: Coinbase no da cotización de esta divisa en la divisa de valoración.
+- **Un valor muestra «–»**: Coinbase no da cotización de esta divisa en la divisa de valoración; el total no la
+  cuenta.
 - Registros detallados: ajuste `LOG_LEVEL=debug` en la integración.
 
 ## Límites

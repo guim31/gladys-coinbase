@@ -6,9 +6,8 @@
 // Cadence: one cycle every `refresh_interval` minutes, from a timer of the
 // container (should_poll: false). A cycle reads the public rates of the
 // valuation currency (and of the other quote currencies of the followed
-// rates), then, with a key, the wallets. What the key may do is checked at
-// the start, every 6 hours, and after each change of configuration: a key that
-// can trade or transfer is never used. A refusal of Coinbase (429) spaces the
+// rates), then, with a key, what the key may do, then the wallets: a key that
+// can trade or transfer is never used, even if it got these rights later. A refusal of Coinbase (429) spaces the
 // next cycles out, up to one hour.
 //
 // Trigger balance_changed: the balance of a wallet (available + on hold)
@@ -51,7 +50,6 @@ const HOUR = 60 * MINUTE;
 
 export const DEFAULT_TIMINGS = {
   heartbeatMs: 12 * HOUR,
-  permissionsMs: 6 * HOUR,
   maxBackoffMs: HOUR,
   // A rate asked by a scene action is read again past this age.
   rateCacheMs: MINUTE,
@@ -94,7 +92,6 @@ export class Monitor {
     this.credentials = null;
     // none | invalid | unchecked | ok | rejected | unsafe | noView
     this.keyState = 'none';
-    this.permissionsAt = -Infinity;
     // quote currency -> { rates, readAt }
     this.rates = new Map();
     this.unknownQuotes = new Set();
@@ -151,7 +148,8 @@ export class Monitor {
 
   /** Reconnection: Gladys may have restarted, publish everything again. */
   async resync(config) {
-    this.config = config;
+    // The configuration may have changed while disconnected: the key with it.
+    this.applyConfig(config);
     this.discovered = null;
     await this.publishDiscovered();
     this.statusMessage = undefined;
@@ -176,7 +174,6 @@ export class Monitor {
     const previousKey = this.credentials?.name ?? null;
     this.config = config;
     this.credentials = null;
-    this.permissionsAt = -Infinity;
     this.failing.delete('key');
     if (!config.hasKey) {
       this.keyState = 'none';
@@ -382,18 +379,15 @@ export class Monitor {
 
   /** The key's permissions when due, then the wallets. */
   async readAccount(events) {
-    const now = this.now();
     try {
-      if (now - this.permissionsAt >= this.timings.permissionsMs) {
-        const permissions = await fetchKeyPermissions(this.fetch, this.credentials, this.now);
-        this.permissionsAt = now;
-        if (permissions.canTrade || permissions.canTransfer) {
-          this.keyState = 'unsafe';
-        } else if (!permissions.canView) {
-          this.keyState = 'noView';
-        } else {
-          this.keyState = 'ok';
-        }
+      // At every cycle: a key given more rights on Coinbase stops being used at once.
+      const permissions = await fetchKeyPermissions(this.fetch, this.credentials, this.now);
+      if (permissions.canTrade || permissions.canTransfer) {
+        this.keyState = 'unsafe';
+      } else if (!permissions.canView) {
+        this.keyState = 'noView';
+      } else {
+        this.keyState = 'ok';
       }
       if (this.keyState === 'unsafe') {
         // Never used, and what was read with it is forgotten.
@@ -413,13 +407,11 @@ export class Monitor {
     } catch (err) {
       if (err instanceof AuthError) {
         this.keyState = 'rejected';
-        this.permissionsAt = -Infinity;
         this.failed('key', 'warn', err.message);
         return;
       }
       if (err instanceof PermissionError) {
         this.keyState = 'noView';
-        this.permissionsAt = -Infinity;
         this.failed('key', 'warn', err.message);
         return;
       }
@@ -433,7 +425,8 @@ export class Monitor {
     const key = createHash('sha256').update(this.credentials.name).digest('hex').slice(0, 16);
     const known = this.data.key === key;
     const previous = known ? this.data.balances : {};
-    const balances = {};
+    // A wallet missing from this reading keeps its last balance: its return is no change.
+    const balances = { ...previous };
     for (const account of accounts) {
       balances[account.uuid] = account.balance;
       if (!known) {
@@ -646,7 +639,6 @@ export class Monitor {
     await this.running;
     if (force) {
       this.refusedUntil = Math.min(this.refusedUntil, this.now());
-      this.permissionsAt = -Infinity;
     }
     if (force || this.now() - this.lastCycleAt >= this.config.refreshMinutes * MINUTE) {
       await this.runCycle();

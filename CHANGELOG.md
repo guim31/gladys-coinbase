@@ -13,7 +13,7 @@ the notes of the version's GitHub Release.
 ### Added
 
 - The wallets of a Coinbase account in Gladys, read with a view-only CDP API
-  key (Ed25519 or ECDSA): one device per non-empty wallet with its balance and
+  key (ECDSA, or Ed25519): one device per non-empty wallet with its balance and
   its value in the chosen currency (EUR, USD, GBP, CHF, CAD, AUD or JPY), and a
   device for the total of the account. A key that can trade or transfer is
   refused.

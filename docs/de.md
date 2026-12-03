@@ -38,7 +38,8 @@ Coinbase verbunden.
    deinem Coinbase-Konto, dann **API keys** → **Secret API keys** → **Create API key**.
 2. Gib ihm einen Namen (`Gladys`), wähle das zu lesende Portfolio und hake nur **View** an. **Nie Trade, nie
    Transfer**: Gladys braucht sie nicht, und die Integration lehnt einen Schlüssel ab, der sie hat.
-3. Behalte den vorgeschlagenen Signaturalgorithmus (Ed25519) oder wähle ECDSA: beide funktionieren.
+3. Wähle den Signaturalgorithmus **ECDSA**: Die Dokumentation der Coinbase App verlangt ihn. Ein
+   Ed25519-Schlüssel wird auch angenommen (das offizielle Coinbase-SDK signiert damit), ohne Garantie.
 4. Kopiere die **Schlüssel-ID** (oder den Namen `organizations/…/apiKeys/…` eines ECDSA-Schlüssels) und den
    **privaten Schlüssel**, der nur einmal angezeigt wird. Du kannst auch die JSON-Datei herunterladen und ihren
    ganzen Inhalt als privaten Schlüssel einfügen.
@@ -51,7 +52,7 @@ Gladys einmal kompromittiert würde.
 | Einstellung              | Wirkung                                                                                                   |
 | ------------------------ | --------------------------------------------------------------------------------------------------------- |
 | Name des API-Schlüssels  | Die Schlüssel-ID (eine UUID) oder `organizations/…/apiKeys/…` bei einem ECDSA-Schlüssel. Leer: nur Kurse. |
-| Privater API-Schlüssel   | Das Geheimnis des Schlüssels (Ed25519 in Base64 oder der ganze PEM-Block) oder die JSON-Datei.            |
+| Privater API-Schlüssel   | Das Geheimnis des Schlüssels (der ganze PEM-Block oder Ed25519 in Base64) oder die JSON-Datei.            |
 | Bewertungswährung        | EUR, USD, GBP, CHF, CAD, AUD oder JPY: Wallets und Gesamtwert werden darin bewertet. Standard: EUR.       |
 | Verfolgte Kurse          | Durch Kommas getrennt, höchstens 20: `BTC` (in der Bewertungswährung), `ETH-USD`, `BTC-ETH`.              |
 | Aktualisierungsintervall | 1 bis 60 Minuten (Standard: 5).                                                                           |
@@ -85,7 +86,7 @@ Bildschirm, den Gäste sehen.
 
 **Coinbase: Guthaben geändert**, mit zwei optionalen Filtern: die Richtung (steigt, sinkt) und die Währung
 (`BTC`). Variablen: Währung, Name der Wallet, Änderung in der Währung, neues Guthaben, Änderung und neuer Wert
-in der Bewertungswährung und ein fertiger Satz. Die Guthaben werden im Speicher der Integration aufbewahrt: Eine
+in der Bewertungswährung und ein fertiger Satz. Der Währungsfilter wird großgeschrieben (`BTC`, nicht `btc`). Die Guthaben werden im Speicher der Integration aufbewahrt: Eine
 Änderung, während Gladys gestoppt war, wird beim Neustart einmal gemeldet. Die erste Abfrage eines Schlüssels
 ist der Ausgangspunkt und löst nichts aus.
 
@@ -96,7 +97,7 @@ ist der Ausgangspunkt und löst nichts aus.
 
 ## Szenenbeispiele
 
-- Wenn das BTC-Guthaben steigt, eine Nachricht senden: „{{text}}“.
+- Wenn das BTC-Guthaben steigt, eine Nachricht mit der Variablen „Satz zum Senden oder Vorlesen“ senden.
 - Jeden Montag um 8:00 das Konto mit der Aktion „Konto lesen“ vorlesen.
 - Wenn der Kurs BTC/EUR über 60.000 steigt, eine Nachricht senden (eine Bedingung auf das Kursgerät).
 
@@ -127,7 +128,8 @@ mit einem Schlüssel: weit unter den Grenzen. Die Kurse sind unverbindlich, nich
   einzufügen geht auch.
 - **Eine Wallet fehlt**: Nur die nicht leeren Wallets des für den Schlüssel gewählten Portfolios werden
   angeboten.
-- **Ein Wert zeigt „–“**: Coinbase liefert keinen Kurs dieser Währung in der Bewertungswährung.
+- **Ein Wert zeigt „–“**: Coinbase liefert keinen Kurs dieser Währung in der Bewertungswährung; der Gesamtwert
+  zählt sie nicht.
 - Ausführliche Protokolle: setze `LOG_LEVEL=debug` für die Integration.
 
 ## Grenzen

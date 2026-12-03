@@ -62,7 +62,9 @@ test/helpers/world.js             fake Gladys + fake Coinbase verifying each JWT
   `Unauthorized`.
 - A browser password field drops the line breaks of a pasted PEM block: `cdp-key.js` rebuilds it (also
   from literal `\n`). The downloaded JSON file (`name`/`id` + `privateKey`) can be pasted as private key.
-- Security choice: a key with `can_trade` or `can_transfer` is never used (the account is not read), the
+- Signature: the Coinbase App docs say ES256 only (« Do NOT select Ed25519 »), while coinbase-advanced-py
+  signs with EdDSA too: both are accepted, the docs recommend ECDSA. Unverified on a real account.
+- Security choice: `key_permissions` is read at every cycle; a key with `can_trade` or `can_transfer` is never used (the account is not read), the
   doc never explains how to give more rights. `/data` holds a hash of the key name, never the name.
 - The balance trigger compares with the balances kept in `/data` for the same key hash; another key is a
   new starting point without events. A wallet absent from a reading is ignored, not taken as emptied.

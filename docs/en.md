@@ -34,7 +34,8 @@ withdraw anything. Without a key, only the public exchange rates are read. Not a
    your Coinbase account, then **API keys** → **Secret API keys** → **Create API key**.
 2. Give it a name (`Gladys`), choose the portfolio to read, and tick **View** only. **Never Trade, never
    Transfer**: Gladys does not need them, and the integration refuses a key that has them.
-3. Keep the default signature algorithm (Ed25519) or choose ECDSA: both work.
+3. Choose the **ECDSA** signature algorithm: the Coinbase App documentation asks for it. An Ed25519 key is
+   accepted too (the official Coinbase SDK signs with it), without guarantee.
 4. Copy the **key ID** (or the key name `organizations/…/apiKeys/…` of an ECDSA key) and the **private key**,
    shown only once. You can also download the JSON file and paste its whole content as private key.
 
@@ -46,7 +47,7 @@ were ever compromised.
 | Setting            | What it does                                                                                     |
 | ------------------ | ------------------------------------------------------------------------------------------------ |
 | API key name       | The key ID (a UUID), or `organizations/…/apiKeys/…` for an ECDSA key. Empty: rates only.         |
-| API private key    | The secret of the key (Ed25519 in base64, or the whole PEM block), or the downloaded JSON file.  |
+| API private key    | The secret of the key (the whole PEM block, or Ed25519 in base64), or the downloaded JSON file.  |
 | Valuation currency | EUR, USD, GBP, CHF, CAD, AUD or JPY: the wallets and the total are valued in it. EUR by default. |
 | Followed rates     | Separated by commas, 20 at most: `BTC` (in the valuation currency), `ETH-USD`, `BTC-ETH`.        |
 | Refresh interval   | 1 to 60 minutes (5 by default).                                                                  |
@@ -79,7 +80,7 @@ only the rates on a screen visitors can see.
 
 **Coinbase: balance changed**, with two optional filters: the direction (goes up, goes down) and the currency
 (`BTC`). Variables: currency, wallet name, change in the currency, new balance, change and new value in the
-valuation currency, and a ready-made sentence. The balances are kept in the integration's storage, so a
+valuation currency, and a ready-made sentence. The currency filter is written in capitals (`BTC`, not `btc`). The balances are kept in the integration's storage, so a
 change made while Gladys was stopped is reported once at the restart. The first reading of a key is the
 starting point and fires nothing.
 
@@ -90,7 +91,7 @@ starting point and fires nothing.
 
 ## Scene examples
 
-- When the BTC balance goes up, send a message: "{{text}}".
+- When the BTC balance goes up, send a message with the variable "Sentence to send or read".
 - Every Monday at 8:00, read the account aloud with the "read the account" action.
 - When the BTC/EUR rate goes above 60,000, send a message (a condition on the rate device).
 
@@ -118,7 +119,8 @@ ones with a key: far below the limits. The rates are indicative, not for trading
 - **"This API key can trade or transfer funds"**: create a new key with View only.
 - **"The API key cannot be read"**: paste the private key again, whole; pasting the JSON file works too.
 - **A wallet is missing**: only the non-empty wallets of the portfolio chosen for the key are offered.
-- **A value shows "–"**: Coinbase gives no rate for this currency in the valuation currency.
+- **A value shows "–"**: Coinbase gives no rate for this currency in the valuation currency; the total
+  does not count it.
 - Detailed logs: set `LOG_LEVEL=debug` on the integration.
 
 ## Limits

@@ -272,14 +272,44 @@ test('Coinbase refusing (429): the next cycles are spaced out', async (t) => {
   assert.ok(w.api.requests.length > count);
 });
 
-test('the permissions are checked again every 6 hours, not at every cycle', async (t) => {
+test('a key given Trade later is no longer used from the next cycle', async (t) => {
   const w = await world(t, { key: createKey() });
-  const permissionsRead = () => w.api.paths().filter((p) => p.endsWith('/key_permissions')).length;
-  assert.equal(permissionsRead(), 1);
-  for (let i = 0; i < 12; i += 1) {
-    await cycle(w, 30);
-  }
-  assert.equal(permissionsRead(), 2);
+  await createAll(w);
+  assert.equal(w.monitor.keyState, 'ok');
+  w.api.permissions.can_trade = true;
+  const before = w.api.paths().filter((p) => p.endsWith('/accounts')).length;
+  await cycle(w);
+  assert.equal(w.monitor.keyState, 'unsafe');
+  assert.equal(w.api.paths().filter((p) => p.endsWith('/accounts')).length, before);
+  assert.equal(w.fake.connectionStatus.connected, false);
+});
+
+test('a wallet missing from one reading is no change when it comes back', async (t) => {
+  const w = await world(t, { key: createKey() });
+  const original = w.api.fetch;
+  w.api.fetch = async (input, init) => {
+    const response = await original(input, init);
+    if (!new URL(input).pathname.endsWith('/accounts')) {
+      return response;
+    }
+    const body = JSON.parse(await response.text());
+    body.accounts = body.accounts.filter((a) => a.currency !== 'ETH');
+    return { status: response.status, text: async () => JSON.stringify(body) };
+  };
+  w.monitor.fetch = w.api.fetch;
+  await cycle(w);
+  w.monitor.fetch = original;
+  await cycle(w);
+  assert.deepEqual(w.fake.sceneEvents, []);
+});
+
+test('available plus on hold is summed without float noise', async (t) => {
+  const key = createKey();
+  const clock = createClock();
+  const api = createApi({ key, now: clock.now });
+  api.balance('ETH', '0.1', '0.2');
+  const w = await world(t, { key, api, clock });
+  assert.equal(w.monitor.accounts.find((a) => a.currency === 'ETH').balance, 0.3);
 });
 
 test('the container reads by itself, on its own timer (no poll from Gladys needed)', async (t) => {

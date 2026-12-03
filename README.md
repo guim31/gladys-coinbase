@@ -25,7 +25,7 @@ User documentation: [English](docs/en.md) · [Français](docs/fr.md) · [Deutsch
 ## Requirements
 
 - Gladys Assistant 5.1 or later, with Internet access.
-- For the account: a Coinbase account and a CDP **Secret API key** with the **View** permission only (Ed25519
+- For the account: a Coinbase account and a CDP **Secret API key** with the **View** permission only (ECDSA, as the Coinbase App documentation asks; Ed25519
   or ECDSA). A key with Trade or Transfer is refused.
 
 ## Installation
@@ -39,7 +39,7 @@ Then fill in the key (optional), save, and create the devices in the **Discover*
 - Every 1 to 60 minutes (5 by default), from a timer of the container: `GET /v2/exchange-rates` (public)
   for the valuation currency and the quote currencies of the followed rates, then, with a key,
   `GET /api/v3/brokerage/accounts` (paged). The key permissions (`GET /api/v3/brokerage/key_permissions`) are
-  checked at the start, every 6 hours and after each change of configuration.
+  checked at every cycle: a key given Trade or Transfer later stops being used at once.
 - Each signed request carries a fresh JWT (ES256 or EdDSA, two minutes, `uri` bound to the request), built
   with `node:crypto` like the official
   [coinbase-advanced-py](https://github.com/coinbase/coinbase-advanced-py) does. No extra dependency.

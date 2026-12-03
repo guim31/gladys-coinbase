@@ -37,7 +37,8 @@ acheter, vendre, envoyer ni retirer quoi que ce soit. Sans clé, seuls les cours
    votre compte Coinbase, puis **API keys** → **Secret API keys** → **Create API key**.
 2. Donnez-lui un nom (`Gladys`), choisissez le portefeuille (portfolio) à lire, et cochez **View** seulement.
    **Jamais Trade, jamais Transfer** : Gladys n'en a pas besoin, et l'intégration refuse une clé qui les a.
-3. Gardez l'algorithme de signature proposé (Ed25519) ou choisissez ECDSA : les deux fonctionnent.
+3. Choisissez l'algorithme de signature **ECDSA** : la documentation de l'application Coinbase le demande. Une
+   clé Ed25519 est aussi acceptée (le SDK officiel de Coinbase signe avec), sans garantie.
 4. Copiez l'**identifiant de la clé** (ou le nom `organizations/…/apiKeys/…` d'une clé ECDSA) et la **clé
    privée**, affichée une seule fois. Vous pouvez aussi télécharger le fichier JSON et coller tout son contenu
    comme clé privée.
@@ -50,7 +51,7 @@ votre Gladys était un jour compromis.
 | Réglage                  | Effet                                                                                                     |
 | ------------------------ | --------------------------------------------------------------------------------------------------------- |
 | Nom de la clé d'API      | L'identifiant de la clé (un UUID), ou `organizations/…/apiKeys/…` pour une clé ECDSA. Vide : cours seuls. |
-| Clé privée de l'API      | Le secret de la clé (Ed25519 en base64, ou tout le bloc PEM), ou le fichier JSON téléchargé.              |
+| Clé privée de l'API      | Le secret de la clé (tout le bloc PEM, ou Ed25519 en base64), ou le fichier JSON téléchargé.              |
 | Devise de valorisation   | EUR, USD, GBP, CHF, CAD, AUD ou JPY : les portefeuilles et le total y sont valorisés. EUR par défaut.     |
 | Cours suivis             | Séparés par des virgules, 20 au plus : `BTC` (dans la devise de valorisation), `ETH-USD`, `BTC-ETH`.      |
 | Fréquence de mise à jour | De 1 à 60 minutes (5 par défaut).                                                                         |
@@ -83,7 +84,7 @@ portefeuilles ou les cours : ne gardez que les cours sur un écran que voient vo
 
 **Coinbase : solde modifié**, avec deux filtres facultatifs : le sens (augmente, baisse) et la devise (`BTC`).
 Variables : devise, nom du portefeuille, variation dans la devise, nouveau solde, variation et nouvelle valeur
-dans la devise de valorisation, et une phrase toute prête. Les soldes sont gardés dans le stockage de
+dans la devise de valorisation, et une phrase toute prête. Le filtre de devise s'écrit en majuscules (`BTC`, pas `btc`). Les soldes sont gardés dans le stockage de
 l'intégration : un changement survenu pendant un arrêt de Gladys est signalé une fois au redémarrage. La
 première lecture d'une clé sert de point de départ et ne déclenche rien.
 
@@ -95,7 +96,7 @@ première lecture d'une clé sert de point de départ et ne déclenche rien.
 
 ## Exemples de scènes
 
-- Quand le solde BTC augmente, envoyer un message : « {{text}} ».
+- Quand le solde BTC augmente, envoyer un message avec la variable « Phrase à envoyer ou lire ».
 - Chaque lundi à 8 h, lire le compte à voix haute avec l'action « lire le compte ».
 - Quand le cours BTC/EUR dépasse 60 000, envoyer un message (une condition sur l'appareil de cours).
 
@@ -127,7 +128,8 @@ Coinbase.
 - **« La clé d'API est illisible »** : collez à nouveau la clé privée, en entier ; coller le fichier JSON
   fonctionne aussi.
 - **Un portefeuille manque** : seuls les portefeuilles non vides du portfolio choisi pour la clé sont proposés.
-- **Une valeur affiche « – »** : Coinbase ne donne pas de cours de cette devise dans la devise de valorisation.
+- **Une valeur affiche « – »** : Coinbase ne donne pas de cours de cette devise dans la devise de valorisation ; le
+  total ne la compte pas.
 - Journaux détaillés : réglez `LOG_LEVEL=debug` sur l'intégration.
 
 ## Limites

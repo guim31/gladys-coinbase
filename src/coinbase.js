@@ -140,7 +140,7 @@ export function parseAccount(raw) {
     available,
     hold,
     // Held funds (open orders) are still the user's: the balance counts them.
-    balance: available + hold,
+    balance: Number((available + hold).toFixed(12)),
     type: typeof raw.type === 'string' ? raw.type : null,
   };
 }
