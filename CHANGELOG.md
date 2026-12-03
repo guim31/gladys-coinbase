@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-03
+
 ### Added
 
 - The wallets of a Coinbase account in Gladys, read with a view-only CDP API
@@ -26,3 +28,6 @@ the notes of the version's GitHub Release.
 - Scene actions to read the account as a sentence, and to read any rate.
 - A configuration button that tests the key and reads the account.
 - Documentation in English, French, German and Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-coinbase/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-coinbase/releases/tag/v1.0.0
