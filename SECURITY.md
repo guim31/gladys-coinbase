@@ -28,8 +28,18 @@ Gladys before reporting a problem.
 
 ## Scope
 
-In scope: the code of this repository and the Docker image it publishes.
+In scope: the code of this repository and the Docker image it publishes. In
+particular:
+
+- the Coinbase API key: the private key is a `secret` field of Gladys, used in
+  memory only to sign each request (JWT valid two minutes), never logged nor
+  written to `/data`. A key that can trade or transfer is refused;
+- `/data/coinbase.json`: a hash of the key name and the last balance of each
+  wallet (to report the changes made while stopped), nothing else;
+- the network: HTTPS requests to `api.coinbase.com` only (public exchange
+  rates, key permissions and wallets, all `GET`); no port is opened.
 
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and Coinbase itself (see its
+[bug bounty](https://hackerone.com/coinbase)).

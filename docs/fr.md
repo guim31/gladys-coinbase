@@ -1,67 +1,140 @@
-# Template de démonstration
+# Coinbase
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Suivez votre compte [Coinbase](https://www.coinbase.com) dans Gladys : le solde de chaque portefeuille, sa
+valeur dans votre devise, le total du compte, et les cours que vous choisissez (BTC, ETH, SOL…).
+
+Le compte est lu avec une **clé d'API en lecture seule** : l'intégration voit les soldes, elle ne peut jamais
+acheter, vendre, envoyer ni retirer quoi que ce soit. Sans clé, seuls les cours publics sont lus. Non affiliée
+à Coinbase.
+
+> Développée sans compte Coinbase : l'intégration a été testée contre les cours publics de Coinbase et une
+> simulation de son API de compte conforme à la documentation (requêtes signées vérifiées). Vos retours sont
+> les bienvenus.
 
 ## Ce que vous obtenez
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+- Un **appareil par portefeuille non vide** (`Coinbase BTC Wallet`) : solde (disponible plus bloqué) et
+  valeur dans la devise de valorisation, avec leur historique.
+- Un appareil **total** : la valeur de tout le compte.
+- Un **appareil par cours suivi** (`BTC/EUR (Coinbase)`) : une unité de la devise dans l'autre.
+- Un **widget de tableau de bord** : le total, les portefeuilles avec leur valeur, les cours suivis. Chaque
+  bloc peut être masqué.
+- Un **déclencheur de scène** : le solde d'un portefeuille a changé (dépôt, achat, vente, récompense, retrait).
+- Deux **actions de scène** : lire le compte en une phrase, lire n'importe quel cours.
+
+## Prérequis
+
+- Gladys Assistant 5.1 ou plus récent.
+- Un accès à Internet depuis la machine de Gladys (l'intégration lit `api.coinbase.com`).
+- Pour le compte : un compte Coinbase et une clé d'API en lecture seule (ci-dessous). Les cours ne demandent
+  rien.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+### Créer une clé d'API en lecture seule
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+1. Ouvrez la [Coinbase Developer Platform](https://portal.cdp.coinbase.com/projects/api-keys), connecté avec
+   votre compte Coinbase, puis **API keys** → **Secret API keys** → **Create API key**.
+2. Donnez-lui un nom (`Gladys`), choisissez le portefeuille (portfolio) à lire, et cochez **View** seulement.
+   **Jamais Trade, jamais Transfer** : Gladys n'en a pas besoin, et l'intégration refuse une clé qui les a.
+3. Gardez l'algorithme de signature proposé (Ed25519) ou choisissez ECDSA : les deux fonctionnent.
+4. Copiez l'**identifiant de la clé** (ou le nom `organizations/…/apiKeys/…` d'une clé ECDSA) et la **clé
+   privée**, affichée une seule fois. Vous pouvez aussi télécharger le fichier JSON et coller tout son contenu
+   comme clé privée.
 
-## Actions
+L'intégration n'aura jamais besoin de plus que View : une clé capable de déplacer des fonds serait un risque si
+votre Gladys était un jour compromis.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+### Réglages
 
-## Scènes
+| Réglage                  | Effet                                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Nom de la clé d'API      | L'identifiant de la clé (un UUID), ou `organizations/…/apiKeys/…` pour une clé ECDSA. Vide : cours seuls. |
+| Clé privée de l'API      | Le secret de la clé (Ed25519 en base64, ou tout le bloc PEM), ou le fichier JSON téléchargé.              |
+| Devise de valorisation   | EUR, USD, GBP, CHF, CAD, AUD ou JPY : les portefeuilles et le total y sont valorisés. EUR par défaut.     |
+| Cours suivis             | Séparés par des virgules, 20 au plus : `BTC` (dans la devise de valorisation), `ETH-USD`, `BTC-ETH`.      |
+| Fréquence de mise à jour | De 1 à 60 minutes (5 par défaut).                                                                         |
+| Langue des textes        | Noms des fonctionnalités (à leur création) et textes envoyés aux scènes. Français par défaut.             |
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+Enregistrez, puis ouvrez l'onglet **Découverte** de l'intégration et créez les appareils voulus. Le bouton
+**Tester la clé et lire le compte** lit tout d'un coup et dit ce que la clé peut voir.
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+## Appareils
 
-## Tableau de bord
+| Appareil     | Fonctionnalité | Unité                                                                    |
+| ------------ | -------------- | ------------------------------------------------------------------------ |
+| Portefeuille | Solde          | bitcoin, ethereum, litecoin, dogecoin, euro, dollar, livre, sinon aucune |
+| Portefeuille | Valeur         | la devise de valorisation (euro, dollar, livre, sinon aucune)            |
+| Total        | Valeur totale  | la devise de valorisation                                                |
+| Cours suivi  | Cours          | la devise de cotation                                                    |
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+Un portefeuille vidé après sa création continue d'afficher 0. Changer de devise de valorisation change l'unité
+des valeurs (Gladys propose de mettre à jour les appareils) et crée de nouveaux appareils de cours (`BTC/USD`
+n'est pas `BTC/EUR`).
+
+## Widget de tableau de bord
+
+Ajoutez le widget **Coinbase** à un tableau de bord. Il affiche le total, les portefeuilles du plus gros au plus
+petit (8 au plus, avec le nom donné dans Gladys une fois créés ; touchez une ligne pour le disponible, le montant
+bloqué et le cours) et les cours suivis. Dans les réglages du widget, **Blocs affichés** masque le total, les
+portefeuilles ou les cours : ne gardez que les cours sur un écran que voient vos invités.
+
+## Déclencheur de scène
+
+**Coinbase : solde modifié**, avec deux filtres facultatifs : le sens (augmente, baisse) et la devise (`BTC`).
+Variables : devise, nom du portefeuille, variation dans la devise, nouveau solde, variation et nouvelle valeur
+dans la devise de valorisation, et une phrase toute prête. Les soldes sont gardés dans le stockage de
+l'intégration : un changement survenu pendant un arrêt de Gladys est signalé une fois au redémarrage. La
+première lecture d'une clé sert de point de départ et ne déclenche rien.
+
+## Actions de scène
+
+- **Coinbase : lire le compte** : le total et chaque portefeuille en une phrase, le total en nombre.
+- **Coinbase : lire un cours** : n'importe quel cours, suivi ou non (`SOL`, `ETH-USD`), en nombre et en
+  phrase.
+
+## Exemples de scènes
+
+- Quand le solde BTC augmente, envoyer un message : « {{text}} ».
+- Chaque lundi à 8 h, lire le compte à voix haute avec l'action « lire le compte ».
+- Quand le cours BTC/EUR dépasse 60 000, envoyer un message (une condition sur l'appareil de cours).
+
+## Confidentialité et sécurité
+
+- La clé privée est un champ secret : Gladys ne la réaffiche jamais. L'intégration ne l'écrit ni dans ses
+  journaux ni dans son stockage.
+- Son stockage (`/data`) ne garde qu'une empreinte du nom de la clé et le dernier solde de chaque portefeuille.
+- Seules trois adresses de `api.coinbase.com` sont lues : les cours, les permissions de la clé et les
+  portefeuilles. Rien n'est jamais écrit chez Coinbase.
+- Une clé capable de trader ou de transférer est refusée, et le compte n'est pas lu avec elle.
+
+## Source des données, conditions et limites d'usage
+
+Les données viennent de l'[API Coinbase](https://docs.cdp.coinbase.com) : les cours publics de l'application
+Coinbase (`/v2/exchange-rates`, 10 000 requêtes par heure et par adresse) et les adresses de compte d'Advanced
+Trade (30 requêtes par seconde et par clé). Une lecture fait une requête par devise de cotation, plus deux
+requêtes signées avec une clé : très loin des limites. Les cours sont indicatifs, pas pour passer des ordres.
+Usage soumis aux [conditions de Coinbase](https://www.coinbase.com/legal/user_agreement). Non affiliée à
+Coinbase.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **« Coinbase refuse la clé d'API »** : vérifiez le nom de la clé (l'identifiant complet) et la clé privée, et
+  que la clé n'a pas été supprimée. L'horloge de la machine de Gladys doit être à l'heure (la signature vaut
+  deux minutes).
+- **« Cette clé d'API peut passer des ordres ou transférer des fonds »** : créez une nouvelle clé avec View
+  seulement.
+- **« La clé d'API est illisible »** : collez à nouveau la clé privée, en entier ; coller le fichier JSON
+  fonctionne aussi.
+- **Un portefeuille manque** : seuls les portefeuilles non vides du portfolio choisi pour la clé sont proposés.
+- **Une valeur affiche « – »** : Coinbase ne donne pas de cours de cette devise dans la devise de valorisation.
+- Journaux détaillés : réglez `LOG_LEVEL=debug` sur l'intégration.
+
+## Limites
+
+- Un seul portfolio : celui pour lequel la clé a été créée.
+- Les montants placés en staking et les actifs hors des portefeuilles de l'application Coinbase (application
+  Coinbase Wallet, coffres d'autres portfolios) ne sont pas comptés.
+- Pas d'ordre, pas d'historique des transactions, pas d'alerte de cours propre (utilisez une condition de scène
+  sur un appareil de cours).
+- Développée sans compte Coinbase : vos retours sont les bienvenus sur le forum ou dans les issues.
