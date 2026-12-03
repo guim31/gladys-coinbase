@@ -39,7 +39,7 @@ vender, enviar ni retirar nada. Sin clave, solo se leen las cotizaciones públic
    Transfer**: Gladys no los necesita, y la integración rechaza una clave que los tenga.
 3. Elija el algoritmo de firma **ECDSA**: la documentación de la aplicación Coinbase lo pide. También se acepta
    una clave Ed25519 (el SDK oficial de Coinbase firma con ella), sin garantía.
-4. Copie el **ID de la clave** (o el nombre `organizations/…/apiKeys/…` de una clave ECDSA) y la **clave
+4. Copie el **nombre de la clave** `organizations/…/apiKeys/…` (o el ID, un UUID, de una clave Ed25519) y la **clave
    privada**, mostrada una sola vez. También puede descargar el archivo JSON y pegar todo su contenido como
    clave privada.
 
@@ -48,14 +48,14 @@ viera comprometido algún día.
 
 ### Ajustes
 
-| Ajuste                     | Efecto                                                                                                     |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Nombre de la clave de API  | El ID de la clave (un UUID), u `organizations/…/apiKeys/…` para una clave ECDSA. Vacío: solo cotizaciones. |
-| Clave privada de la API    | El secreto de la clave (todo el bloque PEM, o Ed25519 en base64), o el archivo JSON descargado.            |
-| Divisa de valoración       | EUR, USD, GBP, CHF, CAD, AUD o JPY: las carteras y el total se valoran en ella. EUR por defecto.           |
-| Cotizaciones seguidas      | Separadas por comas, 20 como máximo: `BTC` (en la divisa de valoración), `ETH-USD`, `BTC-ETH`.             |
-| Intervalo de actualización | De 1 a 60 minutos (5 por defecto).                                                                         |
-| Idioma de los textos       | Nombres de las funciones (al crearlas) y textos enviados a las escenas. Francés por defecto.               |
+| Ajuste                     | Efecto                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------- |
+| Nombre de la clave de API  | `organizations/…/apiKeys/…` (ECDSA), o el ID (UUID) de una clave Ed25519. Vacío: solo cotizaciones. |
+| Clave privada de la API    | El secreto de la clave (todo el bloque PEM, o Ed25519 en base64), o el archivo JSON descargado.     |
+| Divisa de valoración       | EUR, USD, GBP, CHF, CAD, AUD o JPY: las carteras y el total se valoran en ella. EUR por defecto.    |
+| Cotizaciones seguidas      | Separadas por comas, 20 como máximo: `BTC` (en la divisa de valoración), `ETH-USD`, `BTC-ETH`.      |
+| Intervalo de actualización | De 1 a 60 minutos (5 por defecto).                                                                  |
+| Idioma de los textos       | Nombres de las funciones (al crearlas) y textos enviados a las escenas. Francés por defecto.        |
 
 Guarde, abra la pestaña **Descubrir** de la integración y cree los dispositivos que desee. El botón **Probar la
 clave y leer la cuenta** lo lee todo a la vez e indica lo que la clave puede ver.

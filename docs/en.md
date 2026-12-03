@@ -36,7 +36,7 @@ withdraw anything. Without a key, only the public exchange rates are read. Not a
    Transfer**: Gladys does not need them, and the integration refuses a key that has them.
 3. Choose the **ECDSA** signature algorithm: the Coinbase App documentation asks for it. An Ed25519 key is
    accepted too (the official Coinbase SDK signs with it), without guarantee.
-4. Copy the **key ID** (or the key name `organizations/…/apiKeys/…` of an ECDSA key) and the **private key**,
+4. Copy the **key name** `organizations/…/apiKeys/…` (or the ID, a UUID, of an Ed25519 key) and the **private key**,
    shown only once. You can also download the JSON file and paste its whole content as private key.
 
 The integration will never need more than View: a key that can move funds would be a risk if your Gladys
@@ -46,7 +46,7 @@ were ever compromised.
 
 | Setting            | What it does                                                                                     |
 | ------------------ | ------------------------------------------------------------------------------------------------ |
-| API key name       | The key ID (a UUID), or `organizations/…/apiKeys/…` for an ECDSA key. Empty: rates only.         |
+| API key name       | `organizations/…/apiKeys/…` (ECDSA), or the ID (UUID) of an Ed25519 key. Empty: rates only.      |
 | API private key    | The secret of the key (the whole PEM block, or Ed25519 in base64), or the downloaded JSON file.  |
 | Valuation currency | EUR, USD, GBP, CHF, CAD, AUD or JPY: the wallets and the total are valued in it. EUR by default. |
 | Followed rates     | Separated by commas, 20 at most: `BTC` (in the valuation currency), `ETH-USD`, `BTC-ETH`.        |

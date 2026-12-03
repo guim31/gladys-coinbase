@@ -40,7 +40,7 @@ Coinbase verbunden.
    Transfer**: Gladys braucht sie nicht, und die Integration lehnt einen Schlüssel ab, der sie hat.
 3. Wähle den Signaturalgorithmus **ECDSA**: Die Dokumentation der Coinbase App verlangt ihn. Ein
    Ed25519-Schlüssel wird auch angenommen (das offizielle Coinbase-SDK signiert damit), ohne Garantie.
-4. Kopiere die **Schlüssel-ID** (oder den Namen `organizations/…/apiKeys/…` eines ECDSA-Schlüssels) und den
+4. Kopiere den **Schlüsselnamen** `organizations/…/apiKeys/…` (oder die ID, eine UUID, eines Ed25519-Schlüssels) und den
    **privaten Schlüssel**, der nur einmal angezeigt wird. Du kannst auch die JSON-Datei herunterladen und ihren
    ganzen Inhalt als privaten Schlüssel einfügen.
 
@@ -49,14 +49,14 @@ Gladys einmal kompromittiert würde.
 
 ### Einstellungen
 
-| Einstellung              | Wirkung                                                                                                   |
-| ------------------------ | --------------------------------------------------------------------------------------------------------- |
-| Name des API-Schlüssels  | Die Schlüssel-ID (eine UUID) oder `organizations/…/apiKeys/…` bei einem ECDSA-Schlüssel. Leer: nur Kurse. |
-| Privater API-Schlüssel   | Das Geheimnis des Schlüssels (der ganze PEM-Block oder Ed25519 in Base64) oder die JSON-Datei.            |
-| Bewertungswährung        | EUR, USD, GBP, CHF, CAD, AUD oder JPY: Wallets und Gesamtwert werden darin bewertet. Standard: EUR.       |
-| Verfolgte Kurse          | Durch Kommas getrennt, höchstens 20: `BTC` (in der Bewertungswährung), `ETH-USD`, `BTC-ETH`.              |
-| Aktualisierungsintervall | 1 bis 60 Minuten (Standard: 5).                                                                           |
-| Sprache der Texte        | Namen der Funktionen (bei ihrer Erstellung) und Texte für die Szenen. Standard: Französisch.              |
+| Einstellung              | Wirkung                                                                                             |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| Name des API-Schlüssels  | `organizations/…/apiKeys/…` (ECDSA) oder die ID (UUID) eines Ed25519-Schlüssels. Leer: nur Kurse.   |
+| Privater API-Schlüssel   | Das Geheimnis des Schlüssels (der ganze PEM-Block oder Ed25519 in Base64) oder die JSON-Datei.      |
+| Bewertungswährung        | EUR, USD, GBP, CHF, CAD, AUD oder JPY: Wallets und Gesamtwert werden darin bewertet. Standard: EUR. |
+| Verfolgte Kurse          | Durch Kommas getrennt, höchstens 20: `BTC` (in der Bewertungswährung), `ETH-USD`, `BTC-ETH`.        |
+| Aktualisierungsintervall | 1 bis 60 Minuten (Standard: 5).                                                                     |
+| Sprache der Texte        | Namen der Funktionen (bei ihrer Erstellung) und Texte für die Szenen. Standard: Französisch.        |
 
 Speichere, öffne dann den Tab **Entdecken** der Integration und lege die gewünschten Geräte an. Die Schaltfläche
 **Schlüssel testen und Konto lesen** liest alles auf einmal und sagt, was der Schlüssel sehen kann.

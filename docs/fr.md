@@ -39,7 +39,7 @@ acheter, vendre, envoyer ni retirer quoi que ce soit. Sans clé, seuls les cours
    **Jamais Trade, jamais Transfer** : Gladys n'en a pas besoin, et l'intégration refuse une clé qui les a.
 3. Choisissez l'algorithme de signature **ECDSA** : la documentation de l'application Coinbase le demande. Une
    clé Ed25519 est aussi acceptée (le SDK officiel de Coinbase signe avec), sans garantie.
-4. Copiez l'**identifiant de la clé** (ou le nom `organizations/…/apiKeys/…` d'une clé ECDSA) et la **clé
+4. Copiez le **nom de la clé** `organizations/…/apiKeys/…` (ou l'identifiant, un UUID, d'une clé Ed25519) et la **clé
    privée**, affichée une seule fois. Vous pouvez aussi télécharger le fichier JSON et coller tout son contenu
    comme clé privée.
 
@@ -48,14 +48,14 @@ votre Gladys était un jour compromis.
 
 ### Réglages
 
-| Réglage                  | Effet                                                                                                     |
-| ------------------------ | --------------------------------------------------------------------------------------------------------- |
-| Nom de la clé d'API      | L'identifiant de la clé (un UUID), ou `organizations/…/apiKeys/…` pour une clé ECDSA. Vide : cours seuls. |
-| Clé privée de l'API      | Le secret de la clé (tout le bloc PEM, ou Ed25519 en base64), ou le fichier JSON téléchargé.              |
-| Devise de valorisation   | EUR, USD, GBP, CHF, CAD, AUD ou JPY : les portefeuilles et le total y sont valorisés. EUR par défaut.     |
-| Cours suivis             | Séparés par des virgules, 20 au plus : `BTC` (dans la devise de valorisation), `ETH-USD`, `BTC-ETH`.      |
-| Fréquence de mise à jour | De 1 à 60 minutes (5 par défaut).                                                                         |
-| Langue des textes        | Noms des fonctionnalités (à leur création) et textes envoyés aux scènes. Français par défaut.             |
+| Réglage                  | Effet                                                                                                 |
+| ------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Nom de la clé d'API      | `organizations/…/apiKeys/…` (ECDSA), ou l'identifiant (UUID) d'une clé Ed25519. Vide : cours seuls.   |
+| Clé privée de l'API      | Le secret de la clé (tout le bloc PEM, ou Ed25519 en base64), ou le fichier JSON téléchargé.          |
+| Devise de valorisation   | EUR, USD, GBP, CHF, CAD, AUD ou JPY : les portefeuilles et le total y sont valorisés. EUR par défaut. |
+| Cours suivis             | Séparés par des virgules, 20 au plus : `BTC` (dans la devise de valorisation), `ETH-USD`, `BTC-ETH`.  |
+| Fréquence de mise à jour | De 1 à 60 minutes (5 par défaut).                                                                     |
+| Langue des textes        | Noms des fonctionnalités (à leur création) et textes envoyés aux scènes. Français par défaut.         |
 
 Enregistrez, puis ouvrez l'onglet **Découverte** de l'intégration et créez les appareils voulus. Le bouton
 **Tester la clé et lire le compte** lit tout d'un coup et dit ce que la clé peut voir.

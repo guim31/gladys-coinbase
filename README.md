@@ -25,8 +25,8 @@ User documentation: [English](docs/en.md) · [Français](docs/fr.md) · [Deutsch
 ## Requirements
 
 - Gladys Assistant 5.1 or later, with Internet access.
-- For the account: a Coinbase account and a CDP **Secret API key** with the **View** permission only (ECDSA, as the Coinbase App documentation asks; Ed25519
-  or ECDSA). A key with Trade or Transfer is refused.
+- For the account: a Coinbase account and a CDP **Secret API key** with the **View** permission only (ECDSA recommended, as the Coinbase App documentation asks; Ed25519
+  accepted without guarantee). A key with Trade or Transfer is refused.
 
 ## Installation
 
